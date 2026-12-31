@@ -10,3 +10,4 @@ playwright-report/
 backend/ml/data/*.csv
 *.pem
 *.key
+.wrangler/

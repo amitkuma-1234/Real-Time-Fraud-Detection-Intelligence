@@ -76,6 +76,7 @@ test('settings, community, sign out and sign in', async ({ page }) => {
   await expect(page.getByText('Your name is saved.')).toBeVisible()
   await shot(page, 'settings')
   await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
   await page.goto('/reports')
   await expect(page).toHaveURL(/login/)
   await page.getByLabel('Email').fill('member@example.org')

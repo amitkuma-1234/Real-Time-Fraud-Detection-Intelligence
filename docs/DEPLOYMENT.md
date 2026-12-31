@@ -19,3 +19,9 @@ Before opening it to the public:
 6. Configure SMTP, or password resets cannot be delivered.
 7. Keep one worker until rate limiting uses a shared store.
 8. Read the known gaps in [SECURITY.md](SECURITY.md).
+
+## Web pages on Cloudflare
+
+Run `npx wrangler deploy` in `frontend`. It builds first and publishes `dist` as the `job-scam-tracker` worker. Do not upload the `frontend` folder by hand: browsers cannot run the source files, so the page stays white.
+
+This publishes the pages only. Accounts, checks and the AI assistant need the Python API, which is not hosted there yet. Until it is, `/api` answers 503 with an explanation.

@@ -22,6 +22,7 @@ export const useAuth = () => useContext(AuthCtx)
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined)
   const [error, setError] = useState('')
+  const { pathname } = useLocation()
   const refresh = async () => {
     setError('')
     try { setUser(await api<User>('/me')) } catch (e) {
@@ -30,7 +31,12 @@ export default function App() {
     }
   }
   useEffect(() => { void refresh() }, [])
-  if (error) return <div className="wrap py-20"><ErrorNote retry={refresh}>{error}</ErrorNote></div>
+  if (error) {
+    const note = <ErrorNote retry={refresh}>{error}</ErrorNote>
+    // Pages that need no server stay readable while it is down.
+    const open = { '/': <Landing />, '/help': <Help /> }[pathname]
+    return open ? <><div className="wrap py-3">{note}</div><Suspense fallback={<Spinner />}>{open}</Suspense></> : <div className="wrap py-20">{note}<p className="mt-6"><Link className="link" to="/">Start page</Link></p></div>
+  }
   if (user === undefined) return <div className="wrap"><Spinner /></div>
   return (
     <AuthCtx value={{ user, setUser, refresh }}>
