@@ -8,7 +8,7 @@
 4. Evidence library with retrieval: more official sources with dates and quotes. Add a vector index when there are enough to need one.
 5. Evaluate gradient boosting, XGBoost and sentence embeddings on the same grouped split.
 6. Move long checks to background jobs with live progress.
-7. Shared rate-limit store, verified email addresses, a second sign-in factor, key rotation.
+7. An email service for password resets, verified email addresses, a second sign-in factor, key rotation.
 8. Evidence attachments on community reports.
 9. Notifications.
 10. Measure the AI assistant on a fixed set of questions in all three languages.
@@ -25,9 +25,10 @@
 - [x] Job advert model with a leakage-free evaluation
 - [x] Optional AI review with consent
 - [x] AI summary and follow-up chat in English, Hindi and Hinglish
-- [x] Reports: view, mark-up, save, PDF, JSON, delete
+- [x] Reports: view, mark-up, save, print or PDF, JSON, delete
 - [x] Dashboard and history from real data
 - [x] Community reports, moderation, disputes
 - [x] Administration and audit log
 - [x] Data export and account deletion
-- [x] Tests, Docker files, documentation
+- [x] Tests, documentation
+- [x] API rewritten in TypeScript and live on Cloudflare's free plan

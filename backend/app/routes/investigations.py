@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from ..config import get_settings
 from ..engine import assistant, documents, graph, llm
 from ..engine.report_pdf import render
-from ..engine.types import Context, Finding, Source
+from ..engine.types import Context, Document, Finding, Source
 from ..models import AssistantMessage, CommunityReport, Investigation, User
 from ..security import DB, CurrentUser, audit, limiter
 
@@ -53,7 +53,7 @@ def own(db: Session, user: User, iid: str) -> Investigation:
 
 
 @router.post("", status_code=201)
-def create(user: CurrentUser, db: DB, text: Annotated[str, Form(max_length=MAX_TEXT)] = "", kind: Annotated[str, Form(max_length=24)] = "",
+def create(user: CurrentUser, db: DB, text: Annotated[str, Form(max_length=400_000)] = "", eml: Annotated[bool, Form()] = False, document: Annotated[str, Form(max_length=1_000_000)] = "", kind: Annotated[str, Form(max_length=24)] = "",
            context: Annotated[str, Form(max_length=4000)] = "{}", live_checks: Annotated[bool, Form()] = True, llm: Annotated[bool, Form()] = False,
            file: Annotated[UploadFile | None, File()] = None):
     limiter.check(f"investigate:{user.id}", 30, 3600)
@@ -64,7 +64,16 @@ def create(user: CurrentUser, db: DB, text: Annotated[str, Form(max_length=MAX_T
         ctx = Context.model_validate_json(context)
     except ValidationError:
         raise HTTPException(422, "The extra details are not valid.")
+    if len(text) > MAX_TEXT and not eml:
+        raise HTTPException(422, f"Text: use at most {MAX_TEXT} characters.")
+    kind = "email" if eml else kind
     doc = None
+    if document:  # read by the browser
+        try:
+            doc = Document.model_validate_json(document)
+        except ValidationError:
+            raise HTTPException(422, "The file details are not valid.")
+        doc = doc.model_copy(update={"text": doc.text[:documents.MAX_TEXT], "filename": doc.filename[:200], "flags": [f for f in doc.flags if f in documents.FLAG_TEXT]})
     if file is not None and file.filename:
         limit = s.max_upload_mb * 1024 * 1024
         data = file.file.read(limit + 1)

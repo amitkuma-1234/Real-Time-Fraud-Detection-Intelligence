@@ -107,6 +107,15 @@ def test_uploads(make):
     assert new(c, "").status_code == 422
 
 
+def test_file_read_by_the_browser(make):
+    c = make()
+    r = new(c, "", document='{"filename": "o.pdf", "file_type": "pdf", "sha256": "", "size": 9, "text": "Offer. Pay the training fee of Rs 900.", "flags": ["javascript", "nonsense"], "ocr_used": false}')
+    assert r.status_code == 201, r.text
+    assert r.json()["level"] == "critical" and r.json()["title"] == "o.pdf"
+    assert new(c, "", document="{").status_code == 422 and new(c, "a" * 60_001).status_code == 422
+    assert new(c, "Received: from a by b\nFrom: HR <hr@infosys-careers.com>\nSubject: Offer\n\nPay the training fee.", eml="true").json()["kind"] == "email"
+
+
 def test_eml_upload(make):
     raw = b"Received: from a by b\nFrom: HR <hr@infosys-careers.com>\nSubject: Offer\n\nPay the training fee of Rs 900."
     r = make().post("/api/investigations", files={"file": ("m.eml", raw)})

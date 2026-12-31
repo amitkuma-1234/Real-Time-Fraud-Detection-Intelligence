@@ -1,10 +1,20 @@
 # Architecture
 
-React (Vite, TypeScript, Tailwind) talks to one FastAPI service. FastAPI also serves the built frontend, so production has a single origin and needs no CORS. Data lives in PostgreSQL, or SQLite for local use. SQLAlchemy and Alembic manage it.
+```
+browser ── pages ──────────── Cloudflare static files (frontend/src)
+        └─ /api ── worker ─── one Durable Object: API, checks, SQLite (frontend/server)
+                                 └─ DNS, registries, linked pages, Groq
+```
+
+Everything has one origin, so there is no CORS. The API gets the database through one small function, `Sql` in `server/store.ts`. That is why the same code runs in a Durable Object and on Node with `node:sqlite` for tests and local use.
+
+The browser reads uploaded files itself (`src/files.ts`: pdf.js, fflate, Tesseract) and sends only the text and facts it found.
+
+The first version, in Python, is in `backend`. It trains the text model and stays the reference: rules, brand lists, prompts and model weights are written there and exported by `ml/export_ts.py` to `server/data`.
 
 ## An investigation
 
-`backend/app/engine/graph.py` is a LangGraph graph with typed state.
+`server/investigate.ts` runs it.
 
 ```
 intake ─┬─ scam_pattern ────────┐
@@ -23,11 +33,11 @@ The original brief lists 14 agents. OCR sits in `document`, phishing in `url_sec
 
 ## Findings
 
-Every module returns `Finding` objects (`engine/types.py`). A finding states what kind of statement it is: confirmed fact, indicator, inference, claim or unknown. It also carries a severity, a confidence, a quote, a source with a timestamp, and a `root`, which names the underlying cause.
+Every module returns `Finding` objects (`server/types.ts`). A finding states what kind of statement it is: confirmed fact, indicator, inference, claim or unknown. It also carries a severity, a confidence, a quote, a source with a timestamp, and a `root`, which names the underlying cause.
 
 ## Scoring
 
-`engine/scoring.py`:
+`server/scoring.ts`:
 
 ```
 strength = weight(severity) × confidence
@@ -41,15 +51,15 @@ levels:  low < 25 ≤ moderate < 50 ≤ high < 75 ≤ critical
 - Reassuring facts remove at most 10 points, and none when a critical finding exists.
 - A short submission with little evidence gets "Not enough evidence" and no score.
 
-The weights are expert judgement checked against the scenarios in `tests/test_scenarios.py`. They are not fitted to data, and the score is not a probability.
+The weights are expert judgement checked against the scenarios in `tests/server/cases.ts`. They are not fitted to data, and the score is not a probability.
 
 ## Content rules
 
-`engine/patterns.py` needs an action and an object in one clause, then drops the match if a negated request governs it or if the employer is the one paying. "We never ask candidates to pay a fee" and "pay is $420,000" are therefore not payment demands.
+`server/patterns.ts` applies the rules from `backend/app/engine/patterns.py`. A rule needs an action and an object in one clause, then drops the match if a negated request governs it or if the employer is the one paying. "We never ask candidates to pay a fee" and "pay is $420,000" are therefore not payment demands.
 
 ## AI assistant
 
-`engine/assistant.py` explains a finished report. It detects the question's language with word lists, hides long numbers and codes, sends the report plus the quoted submission to the provider in `engine/llm.py`, and cleans the answer. It runs after scoring, so it cannot affect a verdict. Groq falls back from `openai/gpt-oss-120b` to `openai/gpt-oss-20b` when the first is busy.
+`server/assistant.ts` explains a finished report. It detects the question's language with word lists, hides long numbers and codes, sends the report plus the quoted submission to the provider in `server/llm.ts`, and cleans the answer. It runs after scoring, so it cannot affect a verdict. Groq falls back from `openai/gpt-oss-120b` to `openai/gpt-oss-20b` when the first is busy.
 
 ## Decisions
 
@@ -58,4 +68,6 @@ The weights are expert judgement checked against the scenarios in `tests/test_sc
 | Rules lead, the model supports | The model recalls about a third of fraudulent ads in a leakage-free test. See the model card. |
 | Reports stored as one encrypted JSON value | Findings are always read together. It makes encryption and deletion simple. The cost is that findings cannot be queried in SQL. |
 | Request handled synchronously | Checks take seconds and every step is time-limited. A job queue is worth adding once traffic or OCR load needs it. |
-| No Redis or vector database | Nothing needs them yet. The two cited sources are stored with verbatim quotes in `engine/knowledge.py`. |
+| No Redis or vector database | Nothing needs them yet. The two cited sources are stored with verbatim quotes in `backend/app/engine/knowledge.py`. |
+| Durable Object instead of a plain Worker | A free Worker gets 10 ms of computing per request, too little for password hashing and the text model. A Durable Object gets much more and brings its own database. |
+| Files read in the browser | PDF and text recognition libraries are too heavy for the server, and the file never leaves the device. The cost: a user can send false file facts, but only fools their own report. |

@@ -54,7 +54,7 @@ export default function Landing() {
           <h2 className="!text-3xl">It tells you what it does not know</h2>
           <div className="max-w-prose space-y-4 text-lg"><p>Every report keeps confirmed facts, warning signs, model opinions and open questions apart. If a check could not run, the report says so.</p><p>A low score is never called “verified”, and a Gmail address or a small company is not treated as proof of fraud.</p></div>
         </div></section>
-        <section className="wrap flex flex-wrap items-center justify-between gap-6 py-14 sm:py-20"><div><h2 className="!text-3xl">Your messages stay yours</h2><p className="mt-3 max-w-prose text-soft">Reports are encrypted in storage and visible only to you. Uploaded files are read and then discarded. You can delete everything at any time.</p></div><Link to="/register" className="btn">Create an account</Link></section>
+        <section className="wrap flex flex-wrap items-center justify-between gap-6 py-14 sm:py-20"><div><h2 className="!text-3xl">Your messages stay yours</h2><p className="mt-3 max-w-prose text-soft">Reports are encrypted in storage and visible only to you. Files are read on your own device and never uploaded. You can delete everything at any time.</p></div><Link to="/register" className="btn">Create an account</Link></section>
       </main>
       <Footer />
     </>

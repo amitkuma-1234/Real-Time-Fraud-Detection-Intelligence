@@ -73,7 +73,7 @@ COMPANY_RES = [
     re.compile(r"\b(?:from|at|with|join|joining|behalf of|representing)\s+(?:the\s+)?(?:HR\s+(?:team|department)\s+(?:of|at)\s+)?" + _ORG),
     re.compile(_ORG + r"\s+(?:is hiring|is looking for|Recruitment Team|HR Team|HR Department|Careers|Talent Acquisition)\b"),
 ]
-NOT_ORG = {"home", "india", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "whatsapp",
+NOT_ORG = {"usdt", "bitcoin", "btc", "crypto", "upi", "home", "india", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "whatsapp",
            "telegram", "linkedin", "google meet", "zoom", "gmail", "the", "our", "hr", "you", "us", "your", "naukri", "indeed",
            "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"}
 

@@ -58,18 +58,12 @@ export function RegisterPage() {
   )
 }
 
-export function ForgotPage() {
-  const [email, setEmail] = useState(''), [msg, setMsg] = useState('')
-  const a = useAction()
-  return (
-    <Frame title="Reset your password" foot={<Link className="link" to="/login">Back to sign in</Link>}>
-      {msg ? <p role="status">{msg}</p> : <form className="space-y-4" onSubmit={a.submit(async () => setMsg((await api<{ message: string }>('/auth/forgot', { json: { email } })).message))}>
-        {a.error && <ErrorNote>{a.error}</ErrorNote>}
-        <Field label="Email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /><button className="btn w-full" disabled={a.busy}>Send a reset link</button>
-      </form>}
-    </Frame>
-  )
-}
+// There is no email service. The operator makes a link with scripts/admin.mjs.
+export const ForgotPage = () => (
+  <Frame title="Reset your password" foot={<Link className="link" to="/login">Back to sign in</Link>}>
+    <p>This site cannot send email yet. Ask the person who runs it for a reset link. It works for one hour.</p>
+  </Frame>
+)
 
 export function ResetPage() {
   const [token] = useState(() => window.location.hash.slice(1))

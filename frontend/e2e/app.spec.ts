@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 
 const SHOTS = process.env.SHOTS
@@ -32,9 +32,14 @@ test('check an email, read, save, export and delete the report', async ({ page }
   await expect(page.locator('main mark').first()).toBeVisible()
   await expect(page.getByText('infosys-careers.com imitates infosys.com').first()).toBeVisible()
   await shot(page, 'report')
-  const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'PDF' }).click()])
-  expect(pdf.suggestedFilename()).toMatch(/^vouchline-.*\.pdf$/)
-  await page.getByRole('button', { name: 'Save' }).click()
+  const [json] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'JSON' }).click()])
+  expect(json.suggestedFilename()).toMatch(/^vouchline-.*\.json$/)
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.getByRole('button', { name: 'Delete' })).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Critical risk' })).toBeVisible()
+  await shot(page, 'print')
+  await page.emulateMedia({ media: null })
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible()
   await page.goto('/dashboard')
   await expect(page.getByText('of 1 check came back high or critical')).toBeVisible()
@@ -116,8 +121,7 @@ test('an admin reviews a report and sees the system state', async ({ page, brows
   await other.getByRole('button', { name: 'Send for review' }).click()
   await expect(other.getByText('Waiting for a moderator')).toBeVisible()
   await register(page, 'boss@example.org')
-  const cwd = resolve(import.meta.dirname, '../../backend')
-  execFileSync(join(cwd, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'), ['-m', 'app.cli', 'set-role', 'boss@example.org', 'admin'], { cwd, env: { ...process.env, VOUCHLINE_DATABASE_URL: process.env.E2E_DB, VOUCHLINE_SECRET_KEY: 'e2e-only' } })
+  execFileSync(process.execPath, [join(import.meta.dirname, '../scripts/admin.mjs'), 'set-role', 'boss@example.org', 'admin'], { env: { ...process.env, SITE: 'http://127.0.0.1:8099', ADMIN_KEY: 'e2e-admin' } })
   await page.goto('/admin')
   await expect(page.getByText('On held-out job ads')).toBeVisible()
   await shot(page, 'admin')
@@ -160,4 +164,16 @@ test('summary and chat in three languages', async ({ page }) => {
   await box.getByRole('button', { name: 'Clear chat' }).click()
   await expect(box.getByText('Answer in Hindi')).toHaveCount(0)
   await expect(box.getByText('Summary in Hinglish')).toBeVisible()
+})
+
+for (const [name, title] of [['offer.pdf', 'PDF contains JavaScript'], ['offer.docx', ''], ['dark-chat.png', 'Text was read from an image'], ['scan.pdf', 'Text was read from an image']]) test(`reads ${name} in the browser`, async ({ page }) => {
+  const errs = watch(page), sent: string[] = []
+  page.on('request', r => { sent.push(r.url()) })
+  await register(page, `${name}@example.org`)
+  await page.getByLabel('File', { exact: true }).setInputFiles(join(import.meta.dirname, 'files', name))
+  await page.getByRole('button', { name: 'Check it' }).click()
+  await expect(page.getByRole('heading', { name: 'Critical risk' })).toBeVisible({ timeout: 45_000 })
+  if (title) await expect(page.getByRole('heading', { name: title })).toBeVisible()
+  expect(sent.filter(u => !/^(?:http:\/\/127\.0\.0\.1:8099|data:|blob:)/.test(u))).toEqual([]) // nothing is loaded from other sites
+  expect(errs).toEqual([])
 })

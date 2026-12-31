@@ -1,6 +1,6 @@
 import { AlertTriangle, LoaderCircle } from 'lucide-react'
 import { useCallback, useEffect, useId, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react'
-import { ApiError, LEVELS, api, type Level } from './api'
+import { ApiError, LEVELS, RejectedFile, api, type Level } from './api'
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
@@ -63,7 +63,7 @@ export function useAction() {
   const [error, setError] = useState('')
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true); setError('')
-    try { await fn(); return true } catch (e) { setError(e instanceof ApiError ? e.message : 'Something went wrong. Please try again.'); return false } finally { setBusy(false) }
+    try { await fn(); return true } catch (e) { setError(e instanceof ApiError || e instanceof RejectedFile ? e.message : 'Something went wrong. Please try again.'); return false } finally { setBusy(false) }
   }
   return { busy, error, run, submit: (fn: () => Promise<unknown>) => (e: FormEvent) => { e.preventDefault(); void run(fn) } }
 }

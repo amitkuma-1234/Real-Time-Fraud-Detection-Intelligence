@@ -1,15 +1,12 @@
-# Starts Vouchline at http://localhost:8000
+# Starts Vouchline on your own computer at http://localhost:8000
 $ErrorActionPreference = 'Stop'
-$root = $PSScriptRoot
-$py = "$root\backend\.venv\Scripts\python.exe"
-if (-not (Test-Path $py)) { throw "Set up the backend first: see README.md" }
-if (-not (Test-Path "$root\frontend\dist\index.html")) {
-    Push-Location "$root\frontend"
-    try { npm run build; if ($LASTEXITCODE) { throw "The frontend build failed" } } finally { Pop-Location }
-}
-Push-Location "$root\backend"
+Push-Location "$PSScriptRoot\frontend"
 try {
-    & $py -m alembic upgrade head
-    if ($LASTEXITCODE) { throw "The database migration failed" }
-    & $py -m uvicorn app.main:app --port 8000
+    if (-not (Test-Path node_modules)) { npm ci; if ($LASTEXITCODE) { throw "npm ci failed" } }
+    if (-not (Test-Path server\.env.local)) {
+        $key = -join ((1..2) | ForEach-Object { [guid]::NewGuid().ToString('N') })
+        "SECRET_KEY=$key`nADMIN_KEY=local`n# Free key from https://console.groq.com/keys turns on the AI assistant`nGROQ_API_KEY=" | Set-Content server\.env.local
+    }
+    if (-not (Test-Path dist\index.html)) { npm run build; if ($LASTEXITCODE) { throw "The build failed" } }
+    npm start
 } finally { Pop-Location }

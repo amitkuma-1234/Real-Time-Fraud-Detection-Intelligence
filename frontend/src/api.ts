@@ -20,8 +20,11 @@ export interface Report {
 export interface Summary { id: string; title: string; kind: Kind; level: Level; score: number | null; saved: boolean; created_at: string }
 export interface Investigation extends Summary { report: Report }
 
+/** A file we refuse, with a message for the user. */
+export class RejectedFile extends Error {}
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) { super(message) }
+  status: number
+  constructor(message: string, status: number) { super(message); this.status = status }
 }
 
 export async function api<T>(path: string, init: { method?: string; json?: unknown; form?: FormData; signal?: AbortSignal } = {}): Promise<T> {

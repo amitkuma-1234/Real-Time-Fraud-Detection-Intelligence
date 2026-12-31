@@ -1,4 +1,4 @@
-import { Bookmark, Download, ExternalLink, Trash2 } from 'lucide-react'
+import { Bookmark, Download, ExternalLink, Printer, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { KINDS, LEVELS, api, when, type Finding, type Investigation } from '../api'
 import Assistant from '../Assistant'
@@ -43,9 +43,9 @@ export default function ReportPage() {
         <div className="min-w-0"><p className="truncate opacity-90">{KINDS[r.kind]}: {data.title}</p><h1 className="mt-2">{l.label}</h1><p className="mt-3 max-w-[62ch] text-lg">{r.assessment.summary}</p></div>
         {r.assessment.score != null && <p className="leading-none"><span className="text-7xl font-bold tabular-nums" style={{ fontStretch: '80%' }}>{r.assessment.score}</span><span className="text-xl"> / 100</span><span className="mt-2 block text-sm">{r.assessment.confidence} confidence</span></p>}
       </div></header>
-      <div className="wrap flex flex-wrap gap-2 border-b border-rule py-3">
+      <div className="wrap flex flex-wrap gap-2 border-b border-rule py-3 print:hidden">
         <button className="btn-quiet" aria-pressed={data.saved} disabled={a.busy} onClick={() => a.run(async () => { const s = await api<Investigation>(`/investigations/${id}`, { method: 'PATCH', json: { saved: !data.saved } }); setData({ ...data, saved: s.saved }) })}><Bookmark className={`size-4 ${data.saved ? 'fill-marker' : ''}`} aria-hidden />{data.saved ? 'Saved' : 'Save'}</button>
-        <a className="btn-quiet" href={`/api/investigations/${id}/export?format=pdf`} download><Download className="size-4" aria-hidden />PDF</a><a className="btn-quiet" href={`/api/investigations/${id}/export?format=json`} download><Download className="size-4" aria-hidden />JSON</a>
+        <button className="btn-quiet" onClick={() => window.print()}><Printer className="size-4" aria-hidden />Print or save as PDF</button><a className="btn-quiet" href={`/api/investigations/${id}/export?format=json`} download><Download className="size-4" aria-hidden />JSON</a>
         <button className="btn-danger sm:ml-auto" disabled={a.busy} onClick={() => { if (confirm('Delete this report? This cannot be undone.')) void a.run(async () => { await api(`/investigations/${id}`, { method: 'DELETE' }); nav('/reports') }) }}><Trash2 className="size-4" aria-hidden />Delete</button>
       </div>
       <div className="wrap space-y-12 py-10">
@@ -54,7 +54,7 @@ export default function ReportPage() {
         <section><h2>What to do now</h2><ol className="mt-4 max-w-[72ch] list-decimal space-y-2 pl-6 text-lg marker:font-bold">{r.actions.map(x => <li key={x}>{x}</li>)}</ol></section>
         <Assistant id={data.id} level={r.assessment.level} />
         {r.text.trim() && <section className="grid gap-8 lg:grid-cols-[3fr_2fr]">
-          <div className="min-w-0"><h2>The message, marked up</h2><div className="mt-4 max-h-[36rem] overflow-auto rounded-lg border border-rule p-5 break-words whitespace-pre-wrap" tabIndex={0} role="region" aria-label="Submitted text">{pieces.map((p, i) => p.finding ? <mark key={i}><a href={`#${p.finding.id}`} className="text-ink no-underline" title={p.finding.title}>{p.text}<sup className="ml-0.5 text-[0.7em] font-bold">{nums.get(p.finding.id)}</sup></a></mark> : p.text)}</div></div>
+          <div className="min-w-0"><h2>The message, marked up</h2><div className="mt-4 max-h-[36rem] overflow-auto print:max-h-none print:overflow-visible rounded-lg border border-rule p-5 break-words whitespace-pre-wrap" tabIndex={0} role="region" aria-label="Submitted text">{pieces.map((p, i) => p.finding ? <mark key={i}><a href={`#${p.finding.id}`} className="text-ink no-underline" title={p.finding.title}>{p.text}<sup className="ml-0.5 text-[0.7em] font-bold">{nums.get(p.finding.id)}</sup></a></mark> : p.text)}</div></div>
           <div>{nums.size > 0 ? <ol className="space-y-3 lg:pt-11">{risks.filter(f => nums.has(f.id)).sort((x, y) => nums.get(x.id)! - nums.get(y.id)!).map(f => <li key={f.id} className="grid grid-cols-[1.5rem_1fr] gap-2"><b className="flex size-6 items-center justify-center rounded-sm bg-marker text-sm">{nums.get(f.id)}</b><a href={`#${f.id}`} className="font-medium text-ink">{f.title}</a></li>)}</ol> : <p className="text-soft lg:pt-11">No passage was marked.</p>}</div>
         </section>}
         <div className="grid gap-12 lg:grid-cols-[3fr_2fr]">

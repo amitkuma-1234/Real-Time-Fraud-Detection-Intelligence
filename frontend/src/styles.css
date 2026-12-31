@@ -31,6 +31,7 @@
   .on-petrol :focus-visible { outline-color: var(--color-marker); }
   button, a, input, select, textarea { touch-action: manipulation; }
   button:not(:disabled) { cursor: pointer; }
+  @media print { body > * header.bg-petrol, footer { display: none !important; } article > header { color: var(--color-ink) !important; background: none !important; } li, blockquote { break-inside: avoid; } mark { print-color-adjust: exact; } }
   @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 }
 
