@@ -1,0 +1,12 @@
+.env
+.data/
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+dist/
+test-results/
+playwright-report/
+backend/ml/data/*.csv
+*.pem
+*.key

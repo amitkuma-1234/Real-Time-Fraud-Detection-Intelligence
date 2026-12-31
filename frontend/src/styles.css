@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+
+@theme {
+  --font-sans: 'Archivo Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', Consolas, monospace;
+  --color-ink: #14191b;
+  --color-soft: #526066;
+  --color-rule: #d5dcde;
+  --color-wash: #f1f4f5;
+  --color-petrol: #0c3b45;
+  --color-petrol-dark: #082c34;
+  --color-petrol-light: #d9e8eb;
+  --color-marker: #ffe04a;
+  --color-critical: #b3170b;
+  --color-high: #b5440a;
+  --color-moderate: #7d5a00;
+  --color-low: #0a6460;
+}
+
+@layer base {
+  :root { color-scheme: light; }
+  body { @apply bg-white font-sans text-ink antialiased; font-size: 16px; line-height: 1.55; }
+  h1, h2, h3 { font-stretch: 88%; font-weight: 700; line-height: 1.1; text-wrap: balance; }
+  h1 { font-size: clamp(2rem, 4.2vw, 2.9rem); letter-spacing: -0.015em; }
+  h2 { font-size: 1.45rem; }
+  h3 { font-size: 1.05rem; line-height: 1.3; }
+  a { text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--color-petrol); outline-offset: 2px; border-radius: 3px; }
+  .on-petrol :focus-visible { outline-color: var(--color-marker); }
+  button, a, input, select, textarea { touch-action: manipulation; }
+  button:not(:disabled) { cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+}
+
+@layer components {
+  .btn, .btn-marker { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-petrol px-5 font-semibold text-white no-underline transition-colors hover:bg-petrol-dark disabled:opacity-55; }
+  .btn-marker { @apply bg-marker text-ink hover:bg-[#f5d222]; }
+  .btn-quiet, .btn-danger { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-rule bg-white px-4 font-medium text-ink no-underline transition-colors hover:border-soft disabled:opacity-55; }
+  .btn-danger { @apply text-critical hover:border-critical; }
+  .field { @apply min-h-11 w-full rounded-md border border-[#8b989d] bg-white px-3 py-2 text-base placeholder:text-[#69767b]; }
+  .link { @apply font-medium text-petrol underline; }
+  .wrap { @apply mx-auto w-full max-w-[1200px] px-4 sm:px-8; }
+  mark { @apply bg-marker text-ink; box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 0.08em 0.15em; border-radius: 2px; }
+}

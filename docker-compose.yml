@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: vouchline
+      POSTGRES_DB: vouchline
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vouchline"]
+      interval: 5s
+      retries: 10
+  app:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      VOUCHLINE_ENV: production
+      VOUCHLINE_SECRET_KEY: ${VOUCHLINE_SECRET_KEY:?set VOUCHLINE_SECRET_KEY in .env}
+      VOUCHLINE_DATABASE_URL: postgresql+psycopg://vouchline:${POSTGRES_PASSWORD}@db/vouchline
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["127.0.0.1:8000:8000"]
+volumes:
+  db:
