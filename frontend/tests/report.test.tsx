@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import ReportPage from '../src/pages/Report'
 
+vi.mock('../src/App', () => ({ useAuth: () => ({ user: null }) }))
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 const show = (status: number, body: unknown) => {
   vi.stubGlobal('fetch', async () => new Response(JSON.stringify(body), { status }))

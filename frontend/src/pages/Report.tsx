@@ -1,6 +1,7 @@
 import { Bookmark, Download, ExternalLink, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { KINDS, LEVELS, api, when, type Finding, type Investigation } from '../api'
+import Assistant from '../Assistant'
 import { markUp } from '../marks'
 import { ErrorNote, Spinner, useAction, useLoad, useTitle } from '../ui'
 
@@ -12,7 +13,7 @@ const GROUPS: { title: string; note: string; pick: (f: Finding) => boolean }[] =
   { title: 'Still unknown', note: 'We could not determine these.', pick: f => f.kind === 'unknown' },
 ]
 const SEV: Record<Finding['severity'], string> = { critical: 'text-critical', high: 'text-high', medium: 'text-moderate', low: 'text-soft', info: 'text-soft' }
-const AGENTS: Record<string, string> = { intake: 'Reading the submission', scam_pattern: 'Scam patterns', email_fraud: 'Email and sender', url_security: 'Links', document: 'Document', job_posting: 'Job advert', recruiter_identity: 'Recruiter identity', company_intelligence: 'Company', context_review: 'Language model review' }
+const AGENTS: Record<string, string> = { intake: 'Reading the submission', scam_pattern: 'Scam patterns', email_fraud: 'Email and sender', url_security: 'Links', document: 'Document', job_posting: 'Job advert', recruiter_identity: 'Recruiter identity', company_intelligence: 'Company', context_review: 'AI review' }
 
 function Item({ f }: { f: Finding }) {
   return (
@@ -51,6 +52,7 @@ export default function ReportPage() {
         {a.error && <ErrorNote>{a.error}</ErrorNote>}
         {incomplete.length > 0 && <ErrorNote>This report is incomplete. These checks did not finish: {incomplete.map(t => AGENTS[t.agent] ?? t.agent).join(', ')}.</ErrorNote>}
         <section><h2>What to do now</h2><ol className="mt-4 max-w-[72ch] list-decimal space-y-2 pl-6 text-lg marker:font-bold">{r.actions.map(x => <li key={x}>{x}</li>)}</ol></section>
+        <Assistant id={data.id} level={r.assessment.level} />
         {r.text.trim() && <section className="grid gap-8 lg:grid-cols-[3fr_2fr]">
           <div className="min-w-0"><h2>The message, marked up</h2><div className="mt-4 max-h-[36rem] overflow-auto rounded-lg border border-rule p-5 break-words whitespace-pre-wrap" tabIndex={0} role="region" aria-label="Submitted text">{pieces.map((p, i) => p.finding ? <mark key={i}><a href={`#${p.finding.id}`} className="text-ink no-underline" title={p.finding.title}>{p.text}<sup className="ml-0.5 text-[0.7em] font-bold">{nums.get(p.finding.id)}</sup></a></mark> : p.text)}</div></div>
           <div>{nums.size > 0 ? <ol className="space-y-3 lg:pt-11">{risks.filter(f => nums.has(f.id)).sort((x, y) => nums.get(x.id)! - nums.get(y.id)!).map(f => <li key={f.id} className="grid grid-cols-[1.5rem_1fr] gap-2"><b className="flex size-6 items-center justify-center rounded-sm bg-marker text-sm">{nums.get(f.id)}</b><a href={`#${f.id}`} className="font-medium text-ink">{f.title}</a></li>)}</ol> : <p className="text-soft lg:pt-11">No passage was marked.</p>}</div>

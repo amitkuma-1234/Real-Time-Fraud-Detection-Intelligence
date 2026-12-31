@@ -12,7 +12,7 @@
 | SQL injection | Bound parameters through SQLAlchemy |
 | SSRF | One DNS resolution, every address must be public, the socket connects to that exact address, redirects are rechecked, ports 80 and 443 only, limits on time and size |
 | Hostile files | Type checked by content, size and unzip limits, parsing in a separate process with a time limit and no app secrets. Files are not kept. |
-| Prompt injection | Submitted text is only data. The language model has no tools, its quotes must exist in the text, and its weight is capped. |
+| Prompt injection | Submitted text is only data. The language model has no tools, its quotes must exist in the text, and its weight is capped. The chat assistant cannot change a verdict, and web addresses, emails and long numbers that are not in the report or our sources are removed from its answers. |
 | Guessing and flooding | Rate limits per address and per account |
 | Database theft | Submissions, titles and reports are encrypted (Fernet) |
 

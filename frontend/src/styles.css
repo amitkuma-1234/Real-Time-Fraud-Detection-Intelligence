@@ -3,7 +3,7 @@
 @import '@fontsource/ibm-plex-mono/400.css';
 
 @theme {
-  --font-sans: 'Archivo Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'Archivo Variable', 'Segoe UI', 'Nirmala UI', 'Noto Sans Devanagari', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', Consolas, monospace;
   --color-ink: #14191b;
   --color-soft: #526066;

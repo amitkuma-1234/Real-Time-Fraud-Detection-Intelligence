@@ -12,7 +12,7 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import delete, select
 
 from ..config import get_settings
-from ..models import CommunityReport, Investigation, PasswordReset, User, UserSession, utcnow
+from ..models import AssistantMessage, CommunityReport, Investigation, PasswordReset, User, UserSession, utcnow
 from ..security import COOKIE, DB, CurrentUser, audit, client_ip, digest, hash_password, limiter, start_session, verify_password
 
 router = APIRouter(prefix="/api", tags=["account"])
@@ -146,7 +146,7 @@ def reset(body: Reset, request: Request, db: DB):
 
 @router.get("/me")
 def me(user: CurrentUser):
-    return view(user) | {"llm_available": get_settings().llm_provider != "none", "retention_days": get_settings().retention_days}
+    return view(user) | {"llm_available": bool(get_settings().llm_name), "llm_name": get_settings().llm_name, "retention_days": get_settings().retention_days}
 
 
 @router.patch("/me")
@@ -175,8 +175,11 @@ def change_password(body: ChangePassword, request: Request, user: CurrentUser, d
 @router.get("/me/export")
 def export(user: CurrentUser, db: DB):
     inv = db.scalars(select(Investigation).where(Investigation.user_id == user.id).order_by(Investigation.created_at))
+    chats: dict[str, list] = {}
+    for m in db.scalars(select(AssistantMessage).join(Investigation).where(Investigation.user_id == user.id).order_by(AssistantMessage.id)):
+        chats.setdefault(m.investigation_id, []).append({"role": m.role, "content": m.content, "created_at": m.created_at})
     rep = db.scalars(select(CommunityReport).where(CommunityReport.reporter_id == user.id))
-    return {"account": view(user), "investigations": [{"id": i.id, "created_at": i.created_at, "report": json.loads(i.report)} for i in inv],
+    return {"account": view(user), "investigations": [{"id": i.id, "created_at": i.created_at, "report": json.loads(i.report), "assistant": chats.get(i.id, [])} for i in inv],
             "community_reports": [{"target": r.target, "description": r.description, "status": r.status, "created_at": r.created_at} for r in rep]}
 
 

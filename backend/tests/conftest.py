@@ -3,7 +3,7 @@ import tempfile
 
 _tmp = tempfile.mkdtemp(prefix="vouchline-test-")
 os.environ.update(VOUCHLINE_ENV="test", VOUCHLINE_SECRET_KEY="test-only-key", VOUCHLINE_DATABASE_URL=f"sqlite:///{_tmp}/t.db".replace("\\", "/"),
-                  VOUCHLINE_LIVE_CHECKS="false", VOUCHLINE_LLM_PROVIDER="none", VOUCHLINE_SAFE_BROWSING_KEY="", VOUCHLINE_URLHAUS_KEY="", VOUCHLINE_SMTP_HOST="")
+                  VOUCHLINE_LIVE_CHECKS="false", VOUCHLINE_LLM_PROVIDER="none", VOUCHLINE_GROQ_API_KEY="", VOUCHLINE_LLM_MODEL="", VOUCHLINE_SAFE_BROWSING_KEY="", VOUCHLINE_URLHAUS_KEY="", VOUCHLINE_SMTP_HOST="")
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

@@ -53,7 +53,8 @@ The app works without any keys. Copy [.env.example](.env.example) to `backend/.e
 |---|---|---|
 | Google Safe Browsing | Known phishing sites | `VOUCHLINE_SAFE_BROWSING_KEY` |
 | URLhaus | Known malware links | `VOUCHLINE_URLHAUS_KEY` |
-| Claude | A context review, only for users who opt in | `VOUCHLINE_LLM_PROVIDER=anthropic`, then `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart` |
+| Groq | Summary, follow-up chat in English, Hindi and Hinglish, and an AI review, only for users who opt in | `VOUCHLINE_LLM_PROVIDER=groq` and `VOUCHLINE_GROQ_API_KEY` |
+| Claude, instead of Groq | The same | `VOUCHLINE_LLM_PROVIDER=anthropic`, then `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart` |
 | SMTP | Password reset emails | `VOUCHLINE_SMTP_*` |
 
 ## More

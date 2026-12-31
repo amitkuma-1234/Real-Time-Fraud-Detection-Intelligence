@@ -18,6 +18,9 @@ This describes what the software does. An operator still needs a privacy notice 
 | Online lookups are on | Domain names | The system DNS resolver, or Cloudflare and Google DNS if that fails, and RDAP registration services |
 | Online lookups are on | A normal page request | The linked site, from the server's address |
 | Operator set a key | Links, without the query part | Google Safe Browsing, URLhaus |
-| You consented and ticked the box | The submitted text | Anthropic |
+| You turned the AI assistant on and ask for a summary or a chat answer | The report, up to 5,000 characters of the submission, your question and recent chat. Long numbers, PANs and stated codes that we recognise are hidden. Names and email addresses are not. | Groq or Anthropic, whichever the operator chose |
+| You turned the AI assistant on and tick "Add an AI review" | The submitted text, without hiding anything | The same company |
+
+Summaries and chats are stored encrypted, and deleted with their report.
 
 You can export everything, delete one report, delete all reports or delete the account in the app.

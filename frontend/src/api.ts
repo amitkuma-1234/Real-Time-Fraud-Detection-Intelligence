@@ -1,7 +1,7 @@
 export type Level = 'critical' | 'high' | 'moderate' | 'low' | 'insufficient'
 export type Kind = 'email' | 'job_posting' | 'document' | 'url' | 'conversation' | 'recruiter'
 
-export interface User { id: string; email: string; name: string; role: 'user' | 'moderator' | 'admin'; llm_consent: boolean; llm_available: boolean; retention_days: number }
+export interface User { id: string; email: string; name: string; role: 'user' | 'moderator' | 'admin'; llm_consent: boolean; llm_available: boolean; llm_name: string; retention_days: number }
 export interface Finding {
   id: string; agent: string; category: string; title: string; detail: string
   kind: 'confirmed_fact' | 'indicator' | 'inference' | 'claim' | 'unknown'

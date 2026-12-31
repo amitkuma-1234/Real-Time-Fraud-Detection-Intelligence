@@ -27,14 +27,23 @@ class Settings(BaseSettings):
     safe_browsing_key: str = ""
     urlhaus_key: str = ""
 
-    llm_provider: str = "none"  # none | anthropic
-    llm_model: str = "claude-opus-5-6"
+    llm_provider: str = "none"  # none | groq | anthropic
+    llm_model: str = ""  # empty uses the provider's default below
+    groq_api_key: str = ""
+    groq_base_url: str = "https://api.groq.com/openai/v1"
 
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_from: str = ""
+
+    @property
+    def llm_name(self) -> str:
+        """Provider shown to users, empty when none is ready."""
+        if self.llm_provider == "groq":
+            return "Groq" if self.groq_api_key else ""
+        return "Anthropic" if self.llm_provider == "anthropic" else ""
 
     @property
     def production(self) -> bool:

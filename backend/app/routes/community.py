@@ -160,7 +160,7 @@ def overview(admin: Admin, db: DB):
             "database": database, "model": ml.status(),
             "integrations": [{"name": n, "configured": c, "purpose": p} for n, c, p in (
                 ("DNS and RDAP lookups", s.live_checks, "Domain age and mail records"), ("Google Safe Browsing", bool(s.safe_browsing_key), "Known phishing sites"),
-                ("URLhaus", bool(s.urlhaus_key), "Known malware links"), ("Language model", s.llm_provider != "none", "Context review, with user consent"),
+                ("URLhaus", bool(s.urlhaus_key), "Known malware links"), ("AI assistant", bool(s.llm_name), "Summaries, chat and context review, with user consent"),
                 ("Outgoing email", bool(s.smtp_host), "Password reset messages"))]}
 
 

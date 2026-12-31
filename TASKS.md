@@ -11,7 +11,8 @@
 7. Shared rate-limit store, verified email addresses, a second sign-in factor, key rotation.
 8. Evidence attachments on community reports.
 9. Notifications.
-10. Independent security review before any public launch.
+10. Measure the AI assistant on a fixed set of questions in all three languages.
+11. Independent security review before any public launch.
 
 ## Done
 
@@ -22,7 +23,8 @@
 - [x] LangGraph orchestration with visible failures and timeouts
 - [x] Explainable scoring
 - [x] Job advert model with a leakage-free evaluation
-- [x] Optional language model review with consent
+- [x] Optional AI review with consent
+- [x] AI summary and follow-up chat in English, Hindi and Hinglish
 - [x] Reports: view, mark-up, save, PDF, JSON, delete
 - [x] Dashboard and history from real data
 - [x] Community reports, moderation, disputes

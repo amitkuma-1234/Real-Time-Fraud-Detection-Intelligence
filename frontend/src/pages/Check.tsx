@@ -66,7 +66,7 @@ export default function Check() {
               {field('company', 'Company', { maxLength: 200 })}{field('company_website', 'Company’s real website', { maxLength: 300, hint: 'Find it yourself. Do not copy it from the message.' })}{field('recruiter_name', 'Recruiter’s name', { maxLength: 200 })}{field('recruiter_email', 'Recruiter’s email', { maxLength: 320, type: 'email' })}{field('linkedin_url', 'Their LinkedIn profile', { maxLength: 300 })}</div>
             <div className="space-y-3">
               <label className="flex gap-3"><input type="checkbox" className="mt-1 size-5 shrink-0 accent-petrol" checked={live} onChange={e => setLive(e.target.checked)} /><span>Look up domains and links<span className="block text-sm text-soft">Sends domain names to public DNS and registration services and opens linked pages from our server.</span></span></label>
-              {user?.llm_available && user.llm_consent && <label className="flex gap-3"><input type="checkbox" className="mt-1 size-5 shrink-0 accent-petrol" checked={llm} onChange={e => setLlm(e.target.checked)} /><span>Add a language model review<span className="block text-sm text-soft">Sends the text to an outside AI provider. Leave this off for confidential messages.</span></span></label>}
+              {user?.llm_available && user.llm_consent && <label className="flex gap-3"><input type="checkbox" className="mt-1 size-5 shrink-0 accent-petrol" checked={llm} onChange={e => setLlm(e.target.checked)} /><span>Add an AI review<span className="block text-sm text-soft">Sends the text to {user.llm_name}, an outside AI company. Leave this off for confidential messages.</span></span></label>}
             </div>
           </div>
         </fieldset>

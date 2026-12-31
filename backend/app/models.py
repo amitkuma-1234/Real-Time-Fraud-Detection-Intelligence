@@ -66,6 +66,17 @@ class Investigation(Base):
     __table_args__ = (Index("ix_investigations_user_created", "user_id", "created_at"),)
 
 
+class AssistantMessage(Base):
+    """Summaries and chat about one report. Deleted with it."""
+    __tablename__ = "assistant_messages"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    investigation_id: Mapped[str] = mapped_column(ForeignKey("investigations.id", ondelete="CASCADE"), index=True)
+    role: Mapped[str] = mapped_column(String(16))  # summary | user | assistant
+    language: Mapped[str] = mapped_column(String(16))
+    content: Mapped[str] = mapped_column(EncryptedText)
+    created_at: Mapped[datetime] = mapped_column(UTC, default=utcnow)
+
+
 class CommunityReport(Base):
     __tablename__ = "community_reports"
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)

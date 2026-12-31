@@ -47,6 +47,10 @@ The weights are expert judgement checked against the scenarios in `tests/test_sc
 
 `engine/patterns.py` needs an action and an object in one clause, then drops the match if a negated request governs it or if the employer is the one paying. "We never ask candidates to pay a fee" and "pay is $420,000" are therefore not payment demands.
 
+## AI assistant
+
+`engine/assistant.py` explains a finished report. It detects the question's language with word lists, hides long numbers and codes, sends the report plus the quoted submission to the provider in `engine/llm.py`, and cleans the answer. It runs after scoring, so it cannot affect a verdict. Groq falls back from `openai/gpt-oss-120b` to `openai/gpt-oss-20b` when the first is busy.
+
 ## Decisions
 
 | Choice | Reason |

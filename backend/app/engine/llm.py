@@ -7,11 +7,14 @@ its findings are always labelled as inferences.
 """
 from __future__ import annotations
 
+import json
 import logging
 import re
+import time
 from typing import Literal, Protocol
 
-from pydantic import BaseModel, ValidationError
+import httpx
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from ..config import get_settings
 from .types import Finding, Source
@@ -22,6 +25,7 @@ MAX_CHARS = 24_000
 
 
 class LLMSignal(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     title: str
     explanation: str
     exact_quote: str
@@ -29,6 +33,7 @@ class LLMSignal(BaseModel):
 
 
 class LLMReview(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     signals: list[LLMSignal]
     questions_to_ask: list[str]
 
@@ -42,6 +47,8 @@ class Provider(Protocol):
 
     def review(self, text: str, known: list[str]) -> LLMReview: ...
 
+    def chat(self, system: str, messages: list[dict]) -> str: ...
+
 
 SYSTEM = """You review recruitment messages for signs of fraud, for a job seeker.
 
@@ -54,21 +61,86 @@ whether a company, person or address is real: you cannot look anything up. If no
 an empty list. Then list up to four questions the job seeker could ask to verify the offer. Write plainly."""
 
 
+def _review_prompt(text: str, known: list[str]) -> str:
+    return f"<already_found>\n{chr(10).join(known) or 'nothing'}\n</already_found>\n<submission>\n{text}\n</submission>"
+
+
+class GroqProvider:
+    """Groq's OpenAI-compatible HTTP API."""
+    MODEL = "openai/gpt-oss-120b"
+    BACKUP = "openai/gpt-oss-20b"  # separate quota, used when the main model is busy
+
+    def __init__(self, model: str, key: str, base_url: str):
+        self.name, self._key, self._url = model or self.MODEL, key, base_url.rstrip("/") + "/chat/completions"
+
+    def _call(self, messages: list[dict], **extra) -> str:
+        models = list(dict.fromkeys([self.name, self.BACKUP]))
+        problem = "The AI service could not be reached"
+        with httpx.Client(timeout=httpx.Timeout(40, connect=6)) as c:
+            for i, model in enumerate(models):
+                body = {"model": model, "messages": messages, "max_completion_tokens": 3000, "temperature": 0.3, **extra}
+                if "gpt-oss" in model:
+                    body |= {"reasoning_effort": "low", "include_reasoning": False}
+                try:
+                    r = c.post(self._url, headers={"Authorization": f"Bearer {self._key}"}, json=body)
+                except httpx.HTTPError as e:
+                    log.warning("groq %s: %s", model, type(e).__name__)
+                    continue
+                if r.status_code in (401, 403):
+                    raise LLMUnavailable("The AI service rejected its key")
+                if r.status_code != 200:
+                    log.warning("groq %s: status %s", model, r.status_code)
+                    problem = "The AI service is busy. Try again in a minute" if r.status_code == 429 else "The AI service had a problem"
+                    if i + 1 < len(models):
+                        time.sleep(0.5)
+                    continue
+                try:
+                    choice = r.json()["choices"][0]
+                    text = (choice["message"].get("content") or "").strip()
+                except (ValueError, KeyError, IndexError, TypeError):
+                    problem = "The AI service sent an unusable reply"
+                    continue
+                if text and choice.get("finish_reason") == "stop":
+                    return text
+                problem = "The AI service sent an incomplete reply"
+        raise LLMUnavailable(problem)
+
+    def review(self, text: str, known: list[str]) -> LLMReview:
+        out = self._call([{"role": "system", "content": SYSTEM}, {"role": "user", "content": _review_prompt(text[:9000], known)}],
+                         response_format={"type": "json_schema", "json_schema": {"name": "review", "strict": True, "schema": LLMReview.model_json_schema()}})
+        try:
+            return LLMReview.model_validate(json.loads(out))
+        except (ValidationError, ValueError) as e:
+            raise LLMUnavailable("The reply was not usable") from e
+
+    def chat(self, system: str, messages: list[dict]) -> str:
+        return self._call([{"role": "system", "content": system}, *messages])
+
+
 class AnthropicProvider:
+    MODEL = "claude-opus-5-6"
+
     def __init__(self, model: str):
         import anthropic
         self._sdk = anthropic
-        self.name = model
+        self.name = model or self.MODEL
         self._client = anthropic.Anthropic(timeout=60, max_retries=1)
 
     def review(self, text: str, known: list[str]) -> LLMReview:
+        r = self._send(self._client.beta.messages.parse, SYSTEM, [{"role": "user", "content": _review_prompt(text, known)}], "medium", output_format=LLMReview)
+        if r.parsed_output is None:
+            raise LLMUnavailable("The reply was not usable")
+        return r.parsed_output
+
+    def chat(self, system: str, messages: list[dict]) -> str:
+        r = self._send(self._client.beta.messages.create, system, messages, "low")
+        return "".join(b.text for b in r.content if b.type == "text").strip()
+
+    def _send(self, call, system: str, messages: list[dict], effort: str, **extra):
         a = self._sdk
-        content = f"<already_found>\n{chr(10).join(known) or 'nothing'}\n</already_found>\n<submission>\n{text}\n</submission>"
         try:
-            r = self._client.beta.messages.parse(
-                model=self.name, max_tokens=16000, system=SYSTEM, messages=[{"role": "user", "content": content}],
-                output_config={"effort": "medium"}, output_format=LLMReview,
-                betas=["server-side-fallback-2026-07-01"], fallbacks="default")
+            r = call(model=self.name, max_tokens=16000, system=system, messages=messages, output_config={"effort": effort},
+                     betas=["server-side-fallback-2026-07-01"], fallbacks="default", **extra)
         except (ValidationError, ValueError) as e:
             raise LLMUnavailable("The reply was not usable") from e
         except a.AuthenticationError as e:
@@ -81,13 +153,15 @@ class AnthropicProvider:
             raise LLMUnavailable("The API could not be reached") from e
         except a.AnthropicError as e:
             raise LLMUnavailable("The API client is not configured") from e
-        if r.stop_reason != "end_turn" or r.parsed_output is None:
+        if r.stop_reason != "end_turn":
             raise LLMUnavailable(f"No usable reply ({r.stop_reason})")
-        return r.parsed_output
+        return r
 
 
 def get_provider() -> Provider | None:
     s = get_settings()
+    if s.llm_provider == "groq" and s.groq_api_key:
+        return GroqProvider(s.llm_model, s.groq_api_key, s.groq_base_url)
     return AnthropicProvider(s.llm_model) if s.llm_provider == "anthropic" else None
 
 

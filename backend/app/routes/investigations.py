@@ -5,15 +5,15 @@ import re
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
-from ..engine import documents, graph
+from ..engine import assistant, documents, graph, llm
 from ..engine.report_pdf import render
 from ..engine.types import Context, Finding, Source
-from ..models import CommunityReport, Investigation, User
+from ..models import AssistantMessage, CommunityReport, Investigation, User
 from ..security import DB, CurrentUser, audit, limiter
 
 router = APIRouter(prefix="/api/investigations", tags=["investigations"])
@@ -152,3 +152,84 @@ def export(iid: str, user: CurrentUser, db: DB, format: Literal["pdf", "json"] =
     else:
         body, mime = render(i.id, i.title, i.created_at, report), "application/pdf"
     return Response(body, media_type=mime, headers={"Content-Disposition": f'attachment; filename="vouchline-{i.id[:8]}.{format}"', "Cache-Control": "no-store"})
+
+
+# --- assistant ---
+
+class SummaryRequest(BaseModel):
+    language: Literal["en", "hi", "hinglish"] | None = None
+
+
+class Question(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+
+
+def _message(m: AssistantMessage) -> dict:
+    return {"id": m.id, "role": m.role, "language": m.language, "content": m.content}
+
+
+def _messages(db: Session, iid: str) -> list[AssistantMessage]:
+    return list(db.scalars(select(AssistantMessage).where(AssistantMessage.investigation_id == iid).order_by(AssistantMessage.id)))
+
+
+def _provider(user: User) -> llm.Provider:
+    if not user.llm_consent:
+        raise HTTPException(403, "Turn on the AI assistant first.")
+    limiter.check(f"assistant:{user.id}", 60, 3600)
+    p = llm.get_provider()
+    if p is None:
+        raise HTTPException(503, "The AI assistant is not set up on this server.")
+    return p
+
+
+def _ask(fn, *args) -> str:
+    try:
+        text = fn(*args)
+    except llm.LLMUnavailable as e:
+        raise HTTPException(503, f"{e}. Your report is not affected.")
+    if not text:
+        raise HTTPException(503, "The AI service sent an empty reply. Please try again.")
+    return text
+
+
+@router.get("/{iid}/assistant")
+def conversation(iid: str, user: CurrentUser, db: DB):
+    return [_message(m) for m in _messages(db, own(db, user, iid).id)]
+
+
+@router.post("/{iid}/assistant/summary")
+def summarise(iid: str, body: SummaryRequest, user: CurrentUser, db: DB):
+    i = own(db, user, iid)
+    report = json.loads(i.report)
+    lang = body.language or assistant.detect_language(report["text"][:4000])
+    for m in _messages(db, i.id):
+        if m.role == "summary" and m.language == lang:
+            return _message(m)
+    m = AssistantMessage(investigation_id=i.id, role="summary", language=lang, content=_ask(assistant.summarise, _provider(user), report, lang))
+    db.add(m)
+    db.commit()
+    return _message(m)
+
+
+@router.post("/{iid}/assistant/chat")
+def chat(iid: str, body: Question, user: CurrentUser, db: DB):
+    i = own(db, user, iid)
+    question = body.question.strip()
+    if not question:
+        raise HTTPException(422, "Type a question first.")
+    past = [m for m in _messages(db, i.id) if m.role != "summary"]
+    lang = assistant.detect_language(question, past[-1].language if past else "en")
+    reply = _ask(assistant.answer, _provider(user), json.loads(i.report), [{"role": m.role, "content": m.content} for m in past], question, lang)
+    rows = [AssistantMessage(investigation_id=i.id, role=r, language=lang, content=t) for r, t in (("user", question), ("assistant", reply))]
+    for row in rows:  # flush one by one so ids keep the order
+        db.add(row)
+        db.flush()
+    db.commit()
+    return [_message(m) for m in rows]
+
+
+@router.delete("/{iid}/assistant", status_code=204)
+def clear_chat(iid: str, user: CurrentUser, db: DB):
+    i = own(db, user, iid)
+    db.execute(delete(AssistantMessage).where(AssistantMessage.investigation_id == i.id, AssistantMessage.role != "summary"))
+    db.commit()
