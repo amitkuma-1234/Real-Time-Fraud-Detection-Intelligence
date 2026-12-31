@@ -23,7 +23,7 @@ Updated 31 December 2026. Version 0.1.0: a working first version, **not ready fo
 
 | Suite | Result |
 |---|---|
-| Backend, including live DNS, RDAP and page fetches | 196 passed |
+| Backend, including live DNS, RDAP and page fetches | 200 passed |
 | Frontend units | 5 passed |
 | Browser journeys in Chrome, desktop and phone | 7 passed |
 | Content rules on 3,000 genuine adverts | 0.1% with a serious false alarm |

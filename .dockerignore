@@ -6,3 +6,4 @@
 backend/ml/data
 frontend/test-results
 .git
+**/.env.*

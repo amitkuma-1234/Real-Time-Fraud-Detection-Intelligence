@@ -11,3 +11,5 @@ backend/ml/data/*.csv
 *.pem
 *.key
 .wrangler/
+.env.*
+!.env.example

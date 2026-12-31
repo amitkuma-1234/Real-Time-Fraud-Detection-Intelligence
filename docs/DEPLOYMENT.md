@@ -24,4 +24,14 @@ Before opening it to the public:
 
 Run `npx wrangler deploy` in `frontend`. It builds first and publishes `dist` as the `job-scam-tracker` worker. Do not upload the `frontend` folder by hand: browsers cannot run the source files, so the page stays white.
 
-This publishes the pages only. Accounts, checks and the AI assistant need the Python API, which is not hosted there yet. Until it is, `/api` answers 503 with an explanation.
+## Python API on Render, database on Neon (free)
+
+Cloudflare Workers cannot run this API: it needs Python packages and a child process for reading files. The worker passes `/api` to it instead.
+
+1. Create a free project on Neon and copy its connection string.
+2. On Render choose New, Blueprint, and this repository. Render reads [render.yaml](../render.yaml) and asks for the database address, the Groq key and a proxy secret (any long random text).
+3. In `frontend` run `npx wrangler secret put PROXY_SECRET` with the same text, then `npx wrangler secret put API_URL` with the Render address.
+
+Back up `VOUCHLINE_SECRET_KEY` from the Render dashboard. Without it, stored reports cannot be read.
+
+Limits of the free plan: it sleeps after 15 idle minutes and takes about a minute to wake. In a local test with the same 512 MB and 0.1 CPU, a text check took 3 to 8 seconds and a screenshot about a minute. Large scans can hit the 90 second limit.

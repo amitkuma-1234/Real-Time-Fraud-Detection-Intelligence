@@ -185,3 +185,23 @@ def test_migration_matches_models(tmp_path):
     for args in (["upgrade", "head"], ["check"]):
         r = subprocess.run([sys.executable, "-m", "alembic", *args], capture_output=True, text=True, env=env)
         assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_visitor_address_needs_the_proxy_secret(monkeypatch):
+    from starlette.requests import Request
+
+    from app import security
+    monkeypatch.setattr(security.get_settings(), "proxy_secret", "s3")
+
+    def ip(given):
+        return security.client_ip(Request({"type": "http", "client": ("10.0.0.1", 1), "headers": [(b"x-proxy-secret", given), (b"x-visitor-address", b"9.9.9.9")]}))
+    assert ip(b"s3") == "9.9.9.9"
+    assert ip(b"wrong") == ip(b"") == "10.0.0.1"
+    monkeypatch.setattr(security.get_settings(), "proxy_secret", "")
+    assert ip(b"") == "10.0.0.1"
+
+
+@pytest.mark.parametrize("given", ["postgres://u:p@h/d", "postgresql://u:p@h/d", "postgresql+psycopg://u:p@h/d"])
+def test_hosted_database_addresses(given):
+    from app.config import Settings
+    assert Settings(database_url=given).database_url == "postgresql+psycopg://u:p@h/d"

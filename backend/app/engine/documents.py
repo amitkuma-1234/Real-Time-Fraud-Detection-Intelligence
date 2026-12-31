@@ -17,7 +17,7 @@ AGENT = "document"
 TYPES = {"pdf": (b"%PDF-",), "docx": (b"PK\x03\x04",), "png": (b"\x89PNG\r\n\x1a\n",), "jpg": (b"\xff\xd8\xff",), "jpeg": (b"\xff\xd8\xff",), "txt": (), "eml": ()}
 MAX_PAGES, MAX_OCR_PAGES, MAX_TEXT = 40, 6, 120_000
 MAX_UNZIPPED = 60 * 1024 * 1024
-TIMEOUT = 75
+TIMEOUT = 90
 
 
 class RejectedFile(ValueError):

@@ -1,0 +1,18 @@
+# Render Blueprint: runs the Python API for free. The web pages stay on Cloudflare.
+services:
+  - type: web
+    name: vouchline-api
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    envVars:
+      - { key: VOUCHLINE_ENV, value: production }
+      - { key: VOUCHLINE_ALLOWED_ORIGINS, value: "https://job-scam-tracker.amitkumawat96100.workers.dev" }
+      - { key: VOUCHLINE_PUBLIC_URL, value: "https://job-scam-tracker.amitkumawat96100.workers.dev" }
+      - { key: VOUCHLINE_LLM_PROVIDER, value: groq }
+      - { key: VOUCHLINE_SECRET_KEY, generateValue: true }
+      # Asked for in the Render dashboard, never stored here
+      - { key: VOUCHLINE_DATABASE_URL, sync: false }
+      - { key: VOUCHLINE_GROQ_API_KEY, sync: false }
+      - { key: VOUCHLINE_PROXY_SECRET, sync: false }

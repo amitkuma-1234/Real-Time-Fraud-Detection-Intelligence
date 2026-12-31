@@ -4,6 +4,7 @@ import secrets
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -18,6 +19,8 @@ class Settings(BaseSettings):
     # Derives the at-rest encryption key. Required in production.
     secret_key: str = ""
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000,http://127.0.0.1:8000"
+    # Shared with the web worker, which then vouches for the visitor's address.
+    proxy_secret: str = ""
     public_url: str = "http://localhost:5173"
     session_days: int = 14
     retention_days: int = 0  # 0 keeps investigations until the user deletes them
@@ -37,6 +40,15 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_from: str = ""
+
+    @field_validator("database_url")
+    @classmethod
+    def _psycopg(cls, v: str) -> str:
+        """Hosts hand out postgres:// or postgresql:// addresses. We use the psycopg 3 driver."""
+        for p in ("postgres://", "postgresql://"):
+            if v.startswith(p):
+                return "postgresql+psycopg://" + v[len(p):]
+        return v
 
     @property
     def llm_name(self) -> str:

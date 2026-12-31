@@ -16,7 +16,8 @@ def ocr(images: list[bytes]) -> str:
     from rapidocr_onnxruntime import RapidOCR
     Image.MAX_IMAGE_PIXELS = 40_000_000
     warnings.simplefilter("error", Image.DecompressionBombWarning)
-    engine, out = RapidOCR(), []
+    # One thread: on small servers many threads fight over a slice of one CPU and take twice as long.
+    engine, out = RapidOCR(intra_op_num_threads=1, inter_op_num_threads=1), []
     for raw in images:
         im = Image.open(io.BytesIO(raw)).convert("RGB")
         im.thumbnail((2400, 2400))

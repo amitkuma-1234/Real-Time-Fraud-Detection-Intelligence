@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hmac
 import hashlib
 import secrets
 import threading
@@ -102,4 +103,7 @@ limiter = RateLimiter()
 
 def client_ip(request: Request) -> str:
     # Behind a proxy, run uvicorn with --proxy-headers and --forwarded-allow-ips.
+    secret, given = get_settings().proxy_secret, request.headers.get("x-proxy-secret", "")
+    if secret and hmac.compare_digest(given.encode(), secret.encode()):
+        return request.headers.get("x-visitor-address", "unknown")[:64]
     return request.client.host if request.client else "unknown"
